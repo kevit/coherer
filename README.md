@@ -4,15 +4,14 @@ A Go application that analyzes files and directories to determine their semantic
 
 ## Overview
 
-Coherer behaves like a Linux file analysis tool but focuses on **semantic meaning** rather than just file types. It recognizes common development files (like `.gitignore`, `Dockerfile`, `package.json`) and explains their purpose in a project.
+Coherer behaves like a Linux **file** tool but focuses on **semantic meaning** rather than just file types. It recognizes common development files (like `.gitignore`, `Dockerfile`, `package.json`) and explains their purpose in a project.
 
 ## Features
 
 - **Path-based recognition**: Identifies files by exact name, directory patterns, and path patterns
-- **Content analysis**: Falls back to content pattern matching for unknown files
-- **Fast lookup**: In-memory knowledge database with optimized multi-tier matching
+- **Content analysis**: Falls back to MIME matching for unknown files
 - **Extensible**: Easy to add new file patterns via NDJSON knowledge database
-- **LLM-ready**: Placeholder for future local LLM inference integration
+
 
 ## Installation
 
@@ -111,6 +110,33 @@ Add new entries to `knowledge.json`:
 echo '{"pathPatterns":["myfile.conf"],"exactName":"myfile.conf","directoryPattern":false,"contentPatterns":[],"description":"My custom configuration file"}' >> knowledge.json
 ```
 
+## Ollama Integration (Learning Mode)
+
+Coherer integrates with **Ollama** to automatically learn about unknown files and add them to the knowledge database.
+
+   ```
+   OLLAMA_MODEL="gemma3:1b" ./coherer .giti
+   ```
+
+### Usage
+
+When Coherer encounters an unknown file, it automatically:
+1. Calls Ollama with the filename and content sample (for text files)
+2. Receives a semantic description
+3. Adds the entry to `knowledge.json` for future use
+
+### Environment Variables
+
+- **`OLLAMA_MODEL`**: Specify which Ollama model to use (default: `llama3.2`)
+- **`OLLAMA_URL`**: Custom Ollama API endpoint (default: `http://localhost:11434/api/generate`)
+
+### Limitations
+
+- Binary files are analyzed by filename only (no content sent to LLM)
+- Content samples are limited to 500 characters for performance
+- Requires Ollama server running locally or remotely
+- 60-second timeout per LLM inference
+
 ## Detection Pipeline
 
 Coherer uses a priority-based detection system:
@@ -133,20 +159,9 @@ go test -v ./...
 go test ./internal/knowledge
 ```
 
-## Future Enhancements
 
-### Local LLM Integration
+### Planned Features
 
-The `internal/llm` package includes a placeholder for future LLM integration. Planned features:
-
-- **Ollama integration**: Send unknown files to local LLM for inference
-- **Learning mode**: Add inferred descriptions to knowledge database
-- **Batch processing**: Analyze entire directories and build knowledge
-
-### Performance Optimizations
-
-- **Streaming content**: Process large files without loading entirely into memory
-- **Parallel analysis**: Analyze multiple files concurrently
 - **Caching**: Cache analysis results for frequently accessed files
 
 ### Security
@@ -155,24 +170,6 @@ The `internal/llm` package includes a placeholder for future LLM integration. Pl
 - **Content size limits**: Avoid memory exhaustion on large files
 - **Sandboxing**: Isolate LLM calls for security
 
-## Project Structure
-
-```
-coherer/
-├── cmd/coherer/           # Main application
-│   └── main.go
-├── internal/
-│   ├── detector/          # File analysis logic
-│   │   ├── detector.go
-│   │   └── detector_test.go
-│   ├── knowledge/         # Knowledge database
-│   │   ├── knowledge.go
-│   │   └── knowledge_test.go
-│   └── llm/              # LLM integration (placeholder)
-│       └── llm.go
-├── knowledge.json         # Semantic mappings database
-├── go.mod                # Go module definition
-└── README.md             # This file
 ```
 
 ## Contributing
