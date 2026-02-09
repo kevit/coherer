@@ -26,7 +26,7 @@ type Database struct {
 	ContentPatterns []*Entry            // entries with content patterns
 }
 
-// Load reads the knowledge database from an NDJSON file
+// Load reads the knowledge database from an NDJSON file (one JSON object per line)
 func Load(path string) (*Database, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -55,27 +55,7 @@ func Load(path string) (*Database, error) {
 			return nil, fmt.Errorf("failed to parse line %d: %w", lineNum, err)
 		}
 
-		// Index entry based on its type
-		if entry.ExactName != "" {
-			if entry.DirectoryPattern {
-				db.DirectoryNames[entry.ExactName] = &entry
-			} else {
-				db.ExactNames[entry.ExactName] = &entry
-			}
-		}
-
-		// Add to path patterns if it has wildcard patterns
-		for _, pattern := range entry.PathPatterns {
-			if strings.Contains(pattern, "*") {
-				db.PathPatterns = append(db.PathPatterns, &entry)
-				break
-			}
-		}
-
-		// Add to content patterns if it has any
-		if len(entry.ContentPatterns) > 0 {
-			db.ContentPatterns = append(db.ContentPatterns, &entry)
-		}
+		indexEntry(db, &entry)
 	}
 
 	if err := scanner.Err(); err != nil {
@@ -85,15 +65,47 @@ func Load(path string) (*Database, error) {
 	return db, nil
 }
 
+// indexEntry adds an entry to the appropriate indexes in the database
+func indexEntry(db *Database, entry *Entry) {
+	// Index entry based on its type
+	if entry.ExactName != "" {
+		if entry.DirectoryPattern {
+			db.DirectoryNames[entry.ExactName] = entry
+		} else {
+			db.ExactNames[entry.ExactName] = entry
+		}
+	}
+
+	// Add to path patterns if it has wildcard patterns
+	for _, pattern := range entry.PathPatterns {
+		if strings.Contains(pattern, "*") {
+			db.PathPatterns = append(db.PathPatterns, entry)
+			break
+		}
+	}
+
+	// Add to content patterns if it has any
+	if len(entry.ContentPatterns) > 0 {
+		db.ContentPatterns = append(db.ContentPatterns, entry)
+	}
+}
+
 // Lookup searches for a matching entry based on the file path and content
-// Priority: exact filename > directory pattern > path pattern > content pattern
+// Priority: exact filename > wildcard filename > directory pattern > path pattern > content pattern
 func (db *Database) Lookup(filePath string, isDir bool, content []byte) (*Entry, error) {
 	basename := filepath.Base(filePath)
 
-	// 1. Try exact filename match
+	// 1. Try exact filename match (no wildcards)
 	if !isDir {
 		if entry, found := db.ExactNames[basename]; found {
 			return entry, nil
+		}
+		
+		// 1.5 Try wildcard filename match (e.g., *.tmp matches pre.tmp, post.tmp)
+		for exactName, entry := range db.ExactNames {
+			if strings.Contains(exactName, "*") && matchPattern(exactName, basename) {
+				return entry, nil
+			}
 		}
 	}
 
