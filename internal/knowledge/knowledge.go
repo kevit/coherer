@@ -16,6 +16,7 @@ type Entry struct {
 	DirectoryPattern bool     `json:"directoryPattern"`
 	ContentPatterns  []string `json:"contentPatterns"`
 	Description      string   `json:"description"`
+	ReferenceUrl     string   `json:"referenceUrl,omitempty"` // Optional external documentation URL
 }
 
 // Database holds all knowledge entries organized for fast lookup

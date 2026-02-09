@@ -65,7 +65,8 @@ The `knowledge.json` file contains semantic mappings in NDJSON format. Each line
   "exactName": ".gitignore",
   "directoryPattern": false,
   "contentPatterns": [],
-  "description": "Git ignore rules - specifies files/patterns to exclude from version control"
+  "description": "Git ignore rules - specifies files/patterns to exclude from version control",
+  "referenceUrl": "https://git-scm.com/docs/gitignore"
 }
 ```
 
@@ -76,6 +77,7 @@ The `knowledge.json` file contains semantic mappings in NDJSON format. Each line
 - **directoryPattern**: `true` if this is a directory, `false` for files
 - **contentPatterns**: Text patterns to search for in file content (fallback)
 - **description**: Semantic description of the file's purpose
+- **referenceUrl** (optional): External documentation URL for more information
 
 ### Currently Recognized Files
 
@@ -107,7 +109,7 @@ Add new entries to `knowledge.json`:
 
 ```bash
 # Add a new entry (append to the file)
-echo '{"pathPatterns":["myfile.conf"],"exactName":"myfile.conf","directoryPattern":false,"contentPatterns":[],"description":"My custom configuration file"}' >> knowledge.json
+echo '{"pathPatterns":["myfile.conf"],"exactName":"myfile.conf","directoryPattern":false,"contentPatterns":[],"description":"My custom configuration file","referenceUrl":"https://example.com/docs"}' >> knowledge.json
 ```
 
 ## Ollama Integration (Learning Mode)
